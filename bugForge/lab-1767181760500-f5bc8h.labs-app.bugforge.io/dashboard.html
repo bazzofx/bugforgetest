@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<!-- Mirrored from lab-1767181760500-f5bc8h.labs-app.bugforge.io/dashboard by HTTrack Website Copier/3.x [XR&CO'2014], Wed, 31 Dec 2025 12:31:44 GMT -->
+<!-- Added by HTTrack --><meta http-equiv="content-type" content="text/html;charset=utf-8" /><!-- /Added by HTTrack -->
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - FurHire</title>
+  <link rel="stylesheet" href="public/css/style.css">
+  <script src="socket.io/socket.io.js"></script>
+  <script src="public/js/app.js"></script>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="index.html" class="logo">FurHire</a>
+      <ul class="nav-links" id="nav-links">
+        <!-- Nav popped by JS based on user role -->
+      </ul>
+    </div>
+  </nav>
+  
+  <script>
+    (function() {
+      const navLinks = document.getElementById('nav-links');
+      const user = JSON.parse(localStorage.getItem('user') || 'null');
+      
+      if (user) {
+        let links = '';
+        
+        if (user.role === 'user') {
+          links = `
+            <li><a href="/dashboard">Dashboard</a></li>
+            <li><a href="/jobs">Browse Jobs</a></li>
+            <li><a href="/my-applications">My Applications</a></li>
+            <li><a href="/profile">Profile</a></li>
+          `;
+        } else if (user.role === 'recruiter') {
+          links = `
+            <li><a href="/dashboard">Dashboard</a></li>
+            <li><a href="/post-job">Post Job</a></li>
+            <li><a href="/company">Company</a></li>
+          `;
+        }
+        
+        links += '<li><a href="#" onclick="logout(); return false;">Logout</a></li>';
+        navLinks.innerHTML = links;
+      } else {
+        navLinks.innerHTML = `
+          <li><a href="/login">Login</a></li>
+          <li><a href="/register">Sign Up</a></li>
+        `;
+      }
+    })();
+  </script>
+
+
+<div class="container">
+  <div class="dashboard-header">
+    <h1 id="welcome-header">Welcome back!</h1>
+    <p>Here's what's happening with your FurHire account</p>
+  </div>
+
+  
+
+  <div id="dashboard-content">
+    <div class="spinner"></div>
+  </div>
+</div>
+
+<script>
+const user = JSON.parse(localStorage.getItem('user') || '{}');
+
+if (user.full_name || user.username) {
+  document.getElementById('welcome-header').textContent = `Welcome back, ${user.full_name || user.username}!`;
+}
+
+async function loadDashboard() {
+  try {
+    if (user.role === 'user') {
+      await loadUserDashboard();
+    } else {
+      await loadRecruiterDashboard();
+    }
+  } catch (error) {
+    document.getElementById('dashboard-content').innerHTML = '<p>Error loading dashboard</p>';
+  }
+}
+
+async function loadUserDashboard() {
+  const [applications, savedJobs, jobs] = await Promise.all([
+    FurHire.apiRequest('/api/my-applications'),
+    FurHire.apiRequest('/api/saved-jobs'),
+    FurHire.apiRequest('/api/jobs')
+  ]);
+
+  const html = `
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-number">${applications.length}</div>
+        <div class="stat-label">Applications</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">${savedJobs.length}</div>
+        <div class="stat-label">Saved Jobs</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">${jobs.length}</div>
+        <div class="stat-label">Open Positions</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-header">Recent Applications</h2>
+      ${applications.length > 0 ? `
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Job Title</th>
+              <th>Company</th>
+              <th>Status</th>
+              <th>Applied</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${applications.slice(0, 5).map(app => `
+              <tr>
+                <td><strong>${FurHire.escapeHtml(app.title)}</strong></td>
+                <td>${FurHire.escapeHtml(app.company_name)}</td>
+                <td><span class="badge badge-${app.status === 'pending' ? 'warning' : app.status === 'accepted' ? 'success' : 'danger'}">${FurHire.escapeHtml(app.status)}</span></td>
+                <td>${new Date(app.created_at).toLocaleDateString()}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      ` : '<p>No applications yet. <a href="/jobs">Browse jobs to get started!</a></p>'}
+    </div>
+
+    <div class="card">
+      <h2 class="card-header">Recommended Jobs</h2>
+      <div class="job-grid">
+        ${jobs.slice(0, 3).map(job => `
+          <div class="job-card" onclick="window.location.href='/jobs/${job.id}'">
+            <h3 class="job-title">${FurHire.escapeHtml(job.title)}</h3>
+            <p class="company-name">${FurHire.escapeHtml(job.company_name)}</p>
+            <div class="job-meta">
+              <span>📍 ${FurHire.escapeHtml(job.location)}</span>
+              <span>💼 ${FurHire.escapeHtml(job.job_type)}</span>
+            </div>
+            <p class="job-description">${FurHire.escapeHtml(job.description.substring(0, 100))}...</p>
+          </div>
+        `).join('')}
+      </div>
+      <div class="text-center mt-2">
+        <a href="/jobs" class="btn btn-primary">Browse All Jobs</a>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('dashboard-content').innerHTML = html;
+}
+
+async function loadRecruiterDashboard() {
+  const jobs = await FurHire.apiRequest('/api/my-jobs');
+  
+  const totalApplications = jobs.reduce((sum, job) => sum + (job.application_count || 0), 0);
+  const openJobs = jobs.filter(j => j.status === 'open').length;
+
+  const html = `
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-number">${jobs.length}</div>
+        <div class="stat-label">Total Jobs Posted</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">${openJobs}</div>
+        <div class="stat-label">Open Positions</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="total-apps">${totalApplications}</div>
+        <div class="stat-label">Total Applications</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="flex-between">
+        <h2 class="card-header">Your Job Postings</h2>
+        <a href="/post-job" class="btn btn-primary">Post New Job</a>
+      </div>
+      ${jobs.length > 0 ? `
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Job Title</th>
+              <th>Location</th>
+              <th>Applications</th>
+              <th>Status</th>
+              <th>Posted</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${jobs.map(job => `
+              <tr>
+                <td><strong>${FurHire.escapeHtml(job.title)}</strong></td>
+                <td>${FurHire.escapeHtml(job.location)}</td>
+                <td><span class="badge badge-primary" id="app-count-${job.id}">${FurHire.escapeHtml(job.application_count || 0)} pets</span></td>
+                <td><span class="badge badge-${job.status === 'open' ? 'success' : 'danger'}">${FurHire.escapeHtml(job.status)}</span></td>
+                <td>${new Date(job.created_at).toLocaleDateString()}</td>
+                <td><a href="/jobs/${job.id}/applicants" class="btn btn-sm btn-primary">View Applicants</a></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      ` : '<p>No jobs posted yet. <a href="/post-job">Create your first job posting!</a></p>'}
+    </div>
+  `;
+
+  document.getElementById('dashboard-content').innerHTML = html;
+}
+
+loadDashboard();
+</script>
+
+</body>
+
+<!-- Mirrored from lab-1767181760500-f5bc8h.labs-app.bugforge.io/dashboard by HTTrack Website Copier/3.x [XR&CO'2014], Wed, 31 Dec 2025 12:31:44 GMT -->
+</html>
+

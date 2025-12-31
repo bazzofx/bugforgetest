@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register - FurHire</title>
+  <link rel="stylesheet" href="/public/css/style.css">
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/public/js/app.js"></script>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="/" class="logo">FurHire</a>
+      <ul class="nav-links" id="nav-links">
+        <!-- Nav popped by JS based on user role -->
+      </ul>
+    </div>
+  </nav>
+  
+  <script>
+    (function() {
+      const navLinks = document.getElementById('nav-links');
+      const user = JSON.parse(localStorage.getItem('user') || 'null');
+      
+      if (user) {
+        let links = '';
+        
+        if (user.role === 'user') {
+          links = `
+            <li><a href="/dashboard">Dashboard</a></li>
+            <li><a href="/jobs">Browse Jobs</a></li>
+            <li><a href="/my-applications">My Applications</a></li>
+            <li><a href="/profile">Profile</a></li>
+          `;
+        } else if (user.role === 'recruiter') {
+          links = `
+            <li><a href="/dashboard">Dashboard</a></li>
+            <li><a href="/post-job">Post Job</a></li>
+            <li><a href="/company">Company</a></li>
+          `;
+        }
+        
+        links += '<li><a href="#" onclick="logout(); return false;">Logout</a></li>';
+        navLinks.innerHTML = links;
+      } else {
+        navLinks.innerHTML = `
+          <li><a href="/login">Login</a></li>
+          <li><a href="/register">Sign Up</a></li>
+        `;
+      }
+    })();
+  </script>
+
+
+<div class="container-sm">
+  <div class="card mt-3">
+    <h2 class="card-header">Join FurHire</h2>
+    <p class="mb-2">Signing up as: <strong>Recruiter</strong></p>
+    <form id="register-form">
+      <input type="hidden" name="role" value="recruiter">
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <input type="text" name="username" class="form-input" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" name="email" class="form-input" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input type="text" name="full_name" class="form-input" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" name="password" class="form-input" required minlength="6">
+      </div>
+      <button type="submit" class="btn btn-primary" style="width: 100%;">Create Account</button>
+    </form>
+    <p class="text-center mt-2">
+      Already have an account? <a href="/login" style="color: var(--primary-color); font-weight: 600;">Login here</a>
+    </p>
+  </div>
+</div>
+
+<script>
+document.getElementById('register-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const formData = new FormData(e.target);
+  const data = Object.fromEntries(formData);
+  
+  try {
+    const response = await fetch('/api/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    
+    const result = await response.json();
+    
+    if (!response.ok) {
+      throw new Error(result.error || 'Registration failed');
+    }
+    
+    localStorage.setItem('token', result.token);
+    localStorage.setItem('user', JSON.stringify(result.user));
+    window.location.href = '/onboarding';
+  } catch (error) {
+    FurHire.showToast(error.message, 'error');
+  }
+});
+</script>
+
+</body>
+</html>
+

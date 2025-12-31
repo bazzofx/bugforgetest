@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<!-- Mirrored from lab-1767181760500-f5bc8h.labs-app.bugforge.io/ by HTTrack Website Copier/3.x [XR&CO'2014], Wed, 31 Dec 2025 12:31:38 GMT -->
+<!-- Added by HTTrack --><meta http-equiv="content-type" content="text/html;charset=utf-8" /><!-- /Added by HTTrack -->
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FurHire - Find Your Perfect Role</title>
+  <link rel="stylesheet" href="public/css/style.css">
+  <script src="socket.io/socket.io.js"></script>
+  <script src="public/js/app.js"></script>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="index.html" class="logo">FurHire</a>
+      <ul class="nav-links" id="nav-links">
+        <!-- Nav popped by JS based on user role -->
+      </ul>
+    </div>
+  </nav>
+  
+  <script>
+    (function() {
+      const navLinks = document.getElementById('nav-links');
+      const user = JSON.parse(localStorage.getItem('user') || 'null');
+      
+      if (user) {
+        let links = '';
+        
+        if (user.role === 'user') {
+          links = `
+            <li><a href="/dashboard">Dashboard</a></li>
+            <li><a href="/jobs">Browse Jobs</a></li>
+            <li><a href="/my-applications">My Applications</a></li>
+            <li><a href="/profile">Profile</a></li>
+          `;
+        } else if (user.role === 'recruiter') {
+          links = `
+            <li><a href="/dashboard">Dashboard</a></li>
+            <li><a href="/post-job">Post Job</a></li>
+            <li><a href="/company">Company</a></li>
+          `;
+        }
+        
+        links += '<li><a href="#" onclick="logout(); return false;">Logout</a></li>';
+        navLinks.innerHTML = links;
+      } else {
+        navLinks.innerHTML = `
+          <li><a href="/login">Login</a></li>
+          <li><a href="/register">Sign Up</a></li>
+        `;
+      }
+    })();
+  </script>
+
+
+<div class="hero">
+  <h1>Welcome to FurHire 🐾</h1>
+  <p>The premier recruitment platform for talented pets seeking their next adventure</p>
+  <div class="hero-buttons">
+    <a href="register98c9.html?role=user" class="btn btn-primary">Looking for a Job?</a>
+    <a href="registerdab9.html?role=recruiter" class="btn btn-secondary">Need to Hire?</a>
+  </div>
+</div>
+
+<div class="container">
+  <div class="features">
+    <div class="feature-card">
+      <div class="feature-icon">🦮</div>
+      <h3>For Job Seekers</h3>
+      <p>Browse hundreds of opportunities, showcase your unique skills, and find the perfect role that matches your talents.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🏢</div>
+      <h3>For Recruiters</h3>
+      <p>Post job openings, manage applications, and find the perfect pet candidate for your organization.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">⚡</div>
+      <h3>Real-Time Updates</h3>
+      <p>Get instant notifications when you receive applications or when your application status changes.</p>
+    </div>
+  </div>
+
+  <div class="text-center mt-3">
+    <p style="color: var(--text-light);">Already have an account? <a href="login.html" style="color: var(--primary-color); font-weight: 600;">Sign in here</a></p>
+  </div>
+</div>
+
+</body>
+
+<!-- Mirrored from lab-1767181760500-f5bc8h.labs-app.bugforge.io/ by HTTrack Website Copier/3.x [XR&CO'2014], Wed, 31 Dec 2025 12:31:41 GMT -->
+</html>
+
